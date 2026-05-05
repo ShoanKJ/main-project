@@ -1,0 +1,100 @@
+# interviews/templates/interview.html
+
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Mock Interview</title>
+  <style>
+    body { font-family: system-ui, Arial; margin: 24px; }
+    .card { border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 12px; }
+    .grid { display: grid; grid-template-columns: 1fr; gap: 12px; }
+    .scores { display:flex; gap:12px; }
+    .badge { background:#f5f5f5; padding:6px 10px; border-radius:6px; }
+  </style>
+</head>
+<body>
+  <h1>AI-Based Mock Interview</h1>
+  <div class="card">
+    <label>Role:
+      <input id="role" value="Django Developer" />
+    </label>
+    <label>Seniority:
+      <input id="seniority" value="mid" />
+    </label>
+    <button id="start">Start session</button>
+    <div id="sessionInfo" class="badge"></div>
+  </div>
+
+  <div id="questions" class="grid"></div>
+
+  <script>
+    let sessionId = null;
+    let questions = [];
+
+    async function startSession() {
+      const role = document.getElementById('role').value;
+      const seniority = document.getElementById('seniority').value;
+      const res = await fetch('/api/sessions/start/', {
+        method: 'POST',
+        headers: {'Content-Type':'application/json', 'X-CSRFToken': getCsrf()},
+        body: JSON.stringify({role, seniority})
+      });
+      const data = await res.json();
+      sessionId = data.id;
+      document.getElementById('sessionInfo').innerText = `Session #${sessionId} for ${data.role} (${data.seniority})`;
+      const qres = await fetch(`/api/questions/?role=${encodeURIComponent(role)}`);
+      questions = await qres.json();
+      renderQuestions();
+    }
+
+    function renderQuestions() {
+      const container = document.getElementById('questions');
+      container.innerHTML = '';
+      questions.forEach(q => {
+        const div = document.createElement('div');
+        div.className = 'card';
+        div.innerHTML = `
+          <div><strong>[${q.category}]</strong> ${q.text}</div>
+          <textarea rows="4" style="width:100%" id="ans-${q.id}" placeholder="Type your answer..."></textarea>
+          <button data-qid="${q.id}" class="submit">Submit answer</button>
+          <div id="fb-${q.id}" class="badge"></div>
+        `;
+        container.appendChild(div);
+      });
+      document.querySelectorAll('.submit').forEach(btn => {
+        btn.addEventListener('click', async (e) => {
+          const qid = e.target.getAttribute('data-qid');
+          const ans = document.getElementById(`ans-${qid}`).value;
+          const res = await fetch('/api/responses/', {
+            method: 'POST',
+            headers: {'Content-Type':'application/json', 'X-CSRFToken': getCsrf()},
+            body: JSON.stringify({session_id: sessionId, question_id: qid, answer: ans})
+          });
+          const data = await res.json();
+          const fb = data.feedback;
+          document.getElementById(`fb-${qid}`).innerHTML =
+            `<div class="scores">
+              <span class="badge">Clarity: ${fb.clarity_score}</span>
+              <span class="badge">Confidence: ${fb.confidence_score}</span>
+              <span class="badge">Structure: ${fb.structure_score}</span>
+              <span class="badge">Overall: ${fb.overall}</span>
+            </div>
+            <div style="margin-top:8px;">Tips: ${fb.tips.join(' • ')}</div>`;
+        });
+      });
+    }
+
+    function getCsrf() {
+      const name = 'csrftoken';
+      const cookies = document.cookie.split(';').map(c => c.trim());
+      for (const c of cookies) {
+        if (c.startsWith(name + '=')) return c.split('=')[1];
+      }
+      return '';
+    }
+
+    document.getElementById('start').addEventListener('click', startSession);
+  </script>
+</body>
+</html>

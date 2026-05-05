@@ -1,0 +1,295 @@
+{% load static %}
+<!doctype html>
+
+<html lang="en">
+
+<head>
+  <meta charset="utf-8" />
+  <title>AI Mock Interview</title>
+
+  <!-- Bootstrap -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.css">
+
+  <!-- Custom CSS -->
+  <link href="{% static 'interviews/css/interview.css' %}?v=20260321-1" rel="stylesheet">
+</head>
+
+<body class="bg-light">
+
+<!-- Navbar -->
+<nav class="navbar sticky-top" style="background:transparent;">
+  <div class="container bg-white shadow-sm rounded d-flex align-items-center justify-content-between">
+
+    <!-- Brand -->
+    <div class="d-flex align-items-center me-3">
+      <h1 class="mb-0"><i class="bi bi-robot me-2 text-primary"></i></h1>
+      <a class="navbar-brand fw-bolder text-primary mb-0 ms-1 ps-1">AI - Based Mock Interview</a>
+    </div>
+
+    <!-- Tabs -->
+    <div class="d-flex flex-grow-1 justify-content-center">
+      <button id="tab-questions" class="btn btn-outline-primary me-2 active">Live Video</button>
+      <button id="tab-chat" class="btn btn-outline-primary me-2">💬 Chat Mode</button>
+      <button id="tab-report" class="btn btn-outline-primary me-2">Report</button>
+      <button id="tab-history" class="btn btn-outline-primary">History</button>
+    </div>
+
+    <!-- Actions -->
+    <div class="d-flex ms-auto">
+    <!-- Resume Upload -->
+    <form id="resumeUploadForm" enctype="multipart/form-data" class="me-2">
+      <input type="file" id="resumeFile" name="resume" accept=".pdf,.doc,.docx" class="d-none">
+      <label for="resumeFile" id="resumeUploadLabel" class="btn btn-warning disabled"
+       data-bs-toggle="tooltip" data-bs-placement="bottom" title="Start a session first">
+       Upload Resume
+      </label>
+    </form>
+    <a id="indiabixBtn" href="https://www.indiabix.com" target="_blank" class="btn btn-success me-2">IndiaBix</a>
+    <button id="logoutBtn" class="btn btn-danger">Logout</button>
+  </div>
+
+  </div>
+</nav>
+
+<!-- Tabs -->
+<div class="container mt-4">
+  <div class="alert alert-primary d-flex align-items-center justify-content-between" role="alert">
+    <span><strong>Live Video Mode Enabled</strong> - interview flow updated.</span>
+    <span class="badge bg-dark">Build 2026.03.21</span>
+  </div>
+
+  <!-- Live Video Interview -->
+  <div id="content-questions" class="tab-content active">
+    <div class="card p-4 mb-3 shadow-sm rounded session-section">
+      <h5 class="fw-bold">Start Live Video Interview</h5>
+      <hr />
+      <div style="padding:5px;"></div>
+      <div class="row g-3">
+        <div class="col-md-4">
+          <label class="form-label">Role</label>
+          <select id="role" class="form-select">
+            <option value="Data Scientist">Data Scientist</option>
+            <option value="Django Developer">Django Developer</option>
+            <option value="Frontend Developer">Frontend Developer</option>
+            <option value="DevOps Engineer">DevOps Engineer</option>
+            <option value="UI/UX Designer">UI/UX Designer</option>
+          </select>
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Seniority</label>
+          <input id="seniority" value="mid" class="form-control" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Timer (seconds)</label>
+          <input id="timerDuration" type="number" value="60" min="10" max="300" class="form-control" />
+        </div>
+        <div class="col-md-4">
+          <label class="form-label">Questions</label>
+          <input id="questionCount" type="number" value="10" min="1" max="25" class="form-control" />
+          <small class="text-muted">Default 10, maximum 25.</small>
+        </div>
+      </div>
+      <div class="form-check mt-3">
+        <input class="form-check-input" type="checkbox" id="enableTimer" checked>
+        <label class="form-check-label" for="enableTimer">Enable Timer</label>
+      </div>
+      <button id="start" class="btn btn-primary mt-3">Start Session</button>
+      <div id="sessionInfo" class="badge bg-info mt-3"></div>
+      <div id="liveSessionScore" class="badge bg-secondary mt-3 ms-2">Session Score: 0%</div>
+    </div>
+    <div id="questions" class="row g-3">
+      <div class="col-12">
+        <div class="card p-4 mb-3 shadow-sm rounded question-section">
+          <div id="liveQuestionCard" class="d-none">
+            <div class="mb-2"><strong id="liveQuestionMeta"></strong></div>
+            <div class="mb-3" id="liveQuestionText"></div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <label class="form-label">Your Answer</label>
+                <textarea id="liveAnswerInput" rows="4" class="form-control" placeholder="Type your answer..."></textarea>
+                <button id="liveSubmitBtn" class="btn btn-primary mt-2">Submit Answer</button>
+              </div>
+              <div class="col-md-6">
+                <video id="livePreview" class="w-100 rounded border" autoplay playsinline></video>
+                <div class="d-flex align-items-center mt-2 gap-2">
+                  <div id="liveVideoStatus" class="badge bg-secondary">Idle</div>
+                  <button id="liveCamBtn" class="btn btn-sm btn-outline-success">Start Camera</button>
+                  <button id="liveRecBtn" class="btn btn-sm btn-outline-primary" disabled>Start Recording</button>
+                  <button id="liveStopBtn" class="btn btn-sm btn-outline-danger" disabled>Stop & Upload</button>
+                </div>
+              </div>
+            </div>
+
+            <div id="liveFeedbackBox" class="mt-3"></div>
+          </div>
+          <div id="liveWaiting" class="text-muted">Start a session to begin live video interview.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Report -->
+  <div id="content-report" class="tab-content d-none">
+    <div class="card p-4 shadow-sm rounded report-section">
+      <h5 class="fw-bold">Session Report</h5>
+      <hr />
+      <div style="padding:5px;"></div>
+      <div class="d-flex gap-2 mb-3 align-items-center">
+        <button id="viewReport" class="btn btn-primary">View Session Report</button>
+        <button id="toggleChart" class="btn btn-secondary" disabled>Toggle Chart Type</button>
+        <span id="chartTypeBadge" class="badge inactive">No Chart Loaded</span>
+        <!-- Resume Download Button -->
+        <a id="resumeDownloadBtn" href="#" class="btn btn-outline-secondary d-none" download>
+        ⬇️ Download Resume
+        </a>
+      </div>
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 id="currentReportTitle" class="mb-0 badge bg-secondary">No Report Loaded</h5>
+      </div>
+      <div style="height:300px;">
+        <canvas id="reportChart"></canvas>
+      </div>
+      <div id="reportTips" class="badge bg-light text-dark mt-3"></div>
+      <div id="reportList" class="mt-3"></div>
+    </div>
+  </div>
+
+  <!-- History -->
+  <div id="content-history" class="tab-content d-none">
+    <div class="card p-4 shadow-sm rounded history-section">
+      <h5 class="fw-bold">Past Sessions</h5>
+      <hr />
+      <div style="padding:5px;"></div>
+      <div id="sessionsList" class="row g-3"></div>
+    </div>
+  </div>
+
+  <!-- Chat Mode -->
+  <div id="content-chat" class="tab-content d-none">
+    <div class="chat-container">
+
+      <!-- Chat Header -->
+      <div class="chat-header">
+        <div class="d-flex align-items-center justify-content-between flex-wrap gap-2">
+          <div class="d-flex align-items-center gap-2">
+            <div class="chat-avatar chat-avatar-ai">🤖</div>
+            <div>
+              <h6 class="mb-0 fw-bold">AI Interviewer</h6>
+              <small class="text-muted" id="chatStatus">Select a role to begin</small>
+            </div>
+          </div>
+          <div class="d-flex align-items-center gap-2 flex-wrap">
+            <select id="chatRole" class="form-select form-select-sm" style="width:auto;">
+              <option value="Data Scientist">Data Scientist</option>
+              <option value="Django Developer">Django Developer</option>
+              <option value="Frontend Developer">Frontend Developer</option>
+              <option value="DevOps Engineer">DevOps Engineer</option>
+              <option value="UI/UX Designer">UI/UX Designer</option>
+            </select>
+            <select id="chatSeniority" class="form-select form-select-sm" style="width:auto;">
+              <option value="junior">Junior</option>
+              <option value="mid" selected>Mid</option>
+              <option value="senior">Senior</option>
+            </select>
+            <input id="chatQuestionCount" type="number" class="form-control form-control-sm" style="width:95px;" min="1" max="25" value="10" title="Question count (max 25)">
+            <button id="chatStartBtn" class="btn btn-sm btn-primary">Start Interview</button>
+            <button id="chatVoiceToggle" class="btn btn-sm btn-outline-secondary" title="Toggle voice reading">
+              <i class="bi bi-volume-up-fill"></i>
+            </button>
+          </div>
+        </div>
+        <!-- Progress bar -->
+        <div class="mt-2">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <small class="text-muted" id="chatProgressLabel">Progress: 0 / 0</small>
+            <small class="text-muted" id="chatProgressPercent">0%</small>
+          </div>
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <small class="text-muted" id="chatSessionScore">Session Score: 0%</small>
+          </div>
+          <div class="progress" style="height: 6px;">
+            <div id="chatProgressBar" class="progress-bar bg-primary" role="progressbar" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Chat Messages -->
+      <div id="chatMessages" class="chat-messages">
+        <div class="chat-welcome">
+          <div class="chat-welcome-icon">💬</div>
+          <h5>Conversational Interview Mode</h5>
+          <p class="text-muted">Select a role above and click <strong>Start Interview</strong> to begin a real-time, one-on-one mock interview with the AI interviewer.</p>
+        </div>
+      </div>
+
+      <!-- Chat Input -->
+      <div class="chat-input-area">
+        <div class="d-flex gap-2">
+          <textarea id="chatInput" class="form-control" rows="2" placeholder="Type your answer here..." disabled></textarea>
+          <button id="chatMicBtn" class="btn btn-outline-danger align-self-end" disabled title="Hold to speak">
+            <i class="bi bi-mic-fill"></i>
+          </button>
+          <button id="chatSendBtn" class="btn btn-primary align-self-end" disabled>
+            <i class="bi bi-send-fill"></i> Send
+          </button>
+        </div>
+        <div class="d-flex justify-content-between mt-1">
+          <small class="text-muted" id="chatWordCount">0 words</small>
+          <small class="text-muted" id="chatVoiceStatus"></small>
+          <small class="text-muted">Press Ctrl+Enter to send</small>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+
+<!-- Modern Alert Modal -->
+<div class="modal fade" id="noSessionModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content shadow-lg">
+      <div class="modal-header bg-danger text-white">
+        <h5 class="modal-title">⚠️ No Session Started</h5>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body text-center">
+        <p>You need to start a session before viewing a report.</p>
+      </div>
+      <div class="modal-footer justify-content-center">
+        <button type="button" class="btn btn-primary" data-bs-dismiss="modal">Got it</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div class="toast-container position-fixed bottom-0 end-0 p-3">
+
+  <!-- Success Toast -->
+  <div id="resumeToastSuccess" class="toast align-items-center text-bg-success border-0" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body">📄 Resume uploaded successfully!</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+
+  <!-- Failure Toast -->
+  <div id="resumeToastFail" class="toast align-items-center text-bg-danger border-0" role="alert" aria-live="assertive" aria-atomic="true">
+    <div class="d-flex">
+      <div class="toast-body">❌ Resume upload failed. Please try again.</div>
+      <button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast"></button>
+    </div>
+  </div>
+
+</div>
+
+<!-- JS -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="{% static 'interviews/js/interview.js' %}?v=20260321-1"></script>
+
+</body>
+</html>
